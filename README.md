@@ -12,8 +12,12 @@ Aplicación web de portafolio para visualizar y administrar incidentes dentro de
 | Arquitectura y decisiones | [Guía técnica](docs/ARQUITECTURA.md) |
 | Contrato HTTP | [API](docs/API.md) |
 | Pruebas reproducibles | [Pruebas y CI](docs/PRUEBAS.md) · [GitHub Actions](https://github.com/A1rton/moron-mapa-incidentes/actions) |
-| Demo pública | [Guía de publicación y contenedor de solo lectura](docs/DEMO-ONLINE.md) |
+| Demo pública | [Abrir mapa online](https://moron-demo-production.up.railway.app/) |
+| Panel de demostración | [Abrir administración online](https://moron-demo-production.up.railway.app/admin/) · Contraseña por canal privado |
+| Publicación | [Guía de demostración interactiva, límites y seguridad](docs/DEMO-INTERACTIVA.md) · [Modo solo lectura](docs/DEMO-ONLINE.md) |
 | Código | [Frontend](js/) · [Backend](backend/) · [API](api/) · [Esquema SQL](sql/schema.sql) |
+
+**Nota:** la demo online está alojada en Railway y usa registros ficticios y una base temporal aislada; puede tardar en iniciar si está suspendida y los cambios se pierden al reiniciar. El panel requiere contraseña; solicitála al propietario por un canal privado. La disponibilidad depende del cupo gratuito del proveedor.
 
 ### Stack
 
