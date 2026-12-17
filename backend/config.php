@@ -2,55 +2,31 @@
 
 declare(strict_types=1);
 
-/**
- * Configuración privada del backend.
- *
- * En desarrollo local con XAMPP se permite el token de activación
- * documentado en ADMIN-NOTA.txt.
- *
- * En un servidor público se debe definir la variable de entorno:
- * ADMIN_SETUP_TOKEN
+/** El token de activación nunca se versiona. Una instalación pública debe
+ * usar MORON_APP_ENV=production y un ADMIN_SETUP_TOKEN temporal.
+ * Una instalación XAMPP local puede usar backend/setup.local.php (ignorado).
  */
-
 $setupTokenFromEnvironment = getenv('ADMIN_SETUP_TOKEN');
 
-$host = strtolower($_SERVER['HTTP_HOST'] ?? 'localhost');
-$host = preg_replace('/:\d+$/', '', $host);
+$host = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
+$remote = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+$appEnvironment = strtolower((string) (getenv('MORON_APP_ENV') ?: ''));
 
-$isLocalEnvironment = in_array(
-    $host,
-    ['localhost', '127.0.0.1', '::1'],
-    true
-);
+$localHost = preg_match('/^(?:localhost|127\.0\.0\.1|\[::1\])(?::[0-9]+)?$/D', $host) === 1;
+$isLocalEnvironment = $appEnvironment !== 'production'
+    && $localHost
+    && in_array($remote, ['127.0.0.1', '::1'], true);
 
-$localSetupToken =
-    'abd7a7668be847a73bae4ada6fdc020e6f5d3b4e0ee2457ba2c51f65f2024ee8';
+$setupToken = $setupTokenFromEnvironment;
 
-
-if (
-    is_string($setupTokenFromEnvironment)
-    && strlen($setupTokenFromEnvironment) >= 32
-) {
-    define('ADMIN_SETUP_TOKEN', $setupTokenFromEnvironment);
-    define('ADMIN_SETUP_ENABLED', true);
-
-} elseif ($isLocalEnvironment) {
-
-    define('ADMIN_SETUP_TOKEN', $localSetupToken);
-    define('ADMIN_SETUP_ENABLED', true);
-
-} else {
-
-    /*
-     * En un servidor público sin variable de entorno,
-     * la activación queda bloqueada.
-     */
-    define('ADMIN_SETUP_TOKEN', '');
-    define('ADMIN_SETUP_ENABLED', false);
+if ($setupTokenFromEnvironment === false && $isLocalEnvironment) {
+    $localFile = __DIR__ . '/setup.local.php';
+    if (is_file($localFile)) {
+        $setupToken = require $localFile;
+    }
 }
 
-
-define(
-    'SESSION_DURATION_MS',
-    8 * 60 * 60 * 1000
-);
+$enabled = is_string($setupToken) && strlen($setupToken) >= 32;
+define('ADMIN_SETUP_TOKEN', $enabled ? $setupToken : '');
+define('ADMIN_SETUP_ENABLED', $enabled);
+define('SESSION_DURATION_MS', 8 * 60 * 60 * 1000);

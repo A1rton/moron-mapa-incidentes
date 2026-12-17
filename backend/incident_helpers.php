@@ -143,30 +143,16 @@ function point_on_segment(
     array $b
 ): bool {
 
-    $cross =
-        ($y - $a[1]) * ($b[0] - $a[0])
-        -
-        ($x - $a[0]) * ($b[1] - $a[1]);
+    // Los anillos GeoJSON cerrados repiten el primer vértice. Una arista
+    // degenerada no puede convertir cualquier coordenada en un punto de borde.
+    $cross = ($x - $a[0]) * ($b[1] - $a[1])
+        - ($y - $a[1]) * ($b[0] - $a[0]);
 
-    if (abs($cross) > 0.00000001) {
-        return false;
-    }
-
-    $dot =
-        ($x - $a[0]) * ($b[0] - $a[0])
-        +
-        ($y - $a[1]) * ($b[1] - $a[1]);
-
-    if ($dot < 0) {
-        return false;
-    }
-
-    $lengthSquared =
-        ($b[0] - $a[0]) ** 2
-        +
-        ($b[1] - $a[1]) ** 2;
-
-    return $dot <= $lengthSquared;
+    return abs($cross) < 1e-12
+        && $x >= min($a[0], $b[0]) - 1e-10
+        && $x <= max($a[0], $b[0]) + 1e-10
+        && $y >= min($a[1], $b[1]) - 1e-10
+        && $y <= max($a[1], $b[1]) + 1e-10;
 }
 
 

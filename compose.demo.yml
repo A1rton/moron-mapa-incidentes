@@ -1,0 +1,32 @@
+services:
+  db:
+    image: mariadb:10.11
+    environment:
+      MARIADB_DATABASE: moron_incidentes
+      MARIADB_USER: moron_demo
+      MARIADB_PASSWORD: ${MORON_DB_PASSWORD:?required}
+      MARIADB_ROOT_PASSWORD: ${MORON_DB_ROOT_PASSWORD:?required}
+    volumes:
+      - moron-demo-data:/var/lib/mysql
+      - ./sql/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  web:
+    build: .
+    environment:
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_NAME: moron_incidentes
+      DB_USER: moron_demo
+      DB_PASSWORD: ${MORON_DB_PASSWORD:?required}
+      MORON_APP_ENV: production
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  moron-demo-data:

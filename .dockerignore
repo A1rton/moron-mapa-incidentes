@@ -1,0 +1,7 @@
+.git
+.github
+.env*
+node_modules
+__pycache__
+*.log
+backend/setup.local.php
