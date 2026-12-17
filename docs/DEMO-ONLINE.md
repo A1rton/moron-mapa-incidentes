@@ -39,3 +39,7 @@ Para tener una URL accesible a reclutadores, se necesita un proveedor que ejecut
 7. Añadir la URL real al README únicamente tras comprobar la publicación.
 
 La ubicación necesita un contexto seguro (HTTPS o entorno local permitido por el navegador). Este sitio es académico y no es un canal para comunicar incidentes reales ni emergencias. La implementación actual no expone el panel desde el contenedor de demo; su evaluación completa se realiza localmente o en un entorno privado separado.
+
+## Demo con acceso al panel
+
+Si se requiere que un evaluador pruebe las operaciones de administración, usar el [contenedor interactivo independiente](DEMO-INTERACTIVA.md). Este entorno no reemplaza el despliegue local de solo lectura ni una instalación municipal real.

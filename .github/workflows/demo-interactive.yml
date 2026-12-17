@@ -1,0 +1,20 @@
+name: Demo interactiva
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  demo:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Probar contenedor y acceso de evaluación
+        run: |
+          docker build -f Dockerfile.interactive -t moron-interactive-ci .
+          export DEMO_ADMIN_PASSWORD="$(openssl rand -hex 24)"
+          docker run -d --name moron-interactive-ci --memory=512m -p 127.0.0.1:18082:10000 -e DEMO_ADMIN_PASSWORD -e DEMO_PUBLIC_ORIGIN=https://portfolio.example moron-interactive-ci
+          trap 'docker rm -f moron-interactive-ci >/dev/null 2>&1 || true' EXIT
+          for attempt in {1..90}; do
+            if curl -fsS http://127.0.0.1:18082/api/incidents.php >/dev/null; then break; fi
+            sleep 2
+          done
+          if ! python3 tests/demo_interactive.py; then docker logs moron-interactive-ci; exit 1; fi

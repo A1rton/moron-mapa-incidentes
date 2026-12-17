@@ -1,0 +1,20 @@
+FROM php:8.3-apache-bookworm
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libcurl4-openssl-dev libonig-dev libpng-dev mariadb-server mariadb-client tini \
+    && docker-php-ext-install pdo_mysql curl mbstring gd \
+    && rm -rf /var/lib/apt/lists/* \
+    && a2enmod headers
+WORKDIR /var/www/html
+COPY index.php styles.css ./
+COPY js/ js/
+COPY data/ data/
+COPY admin/ admin/
+COPY api/ api/
+COPY backend/config.php backend/database.php backend/paths.php backend/security.php backend/incident_helpers.php backend/
+COPY sql/schema.sql /opt/demo/schema.sql
+COPY deploy/demo-seed.php /opt/demo/seed.php
+COPY deploy/demo-interactive.conf /etc/apache2/conf-available/moron-interactive.conf
+COPY deploy/demo-start.sh /usr/local/bin/demo-start
+RUN a2enconf moron-interactive && chmod 755 /usr/local/bin/demo-start
+EXPOSE 10000
+ENTRYPOINT ["tini","--","/usr/local/bin/demo-start"]

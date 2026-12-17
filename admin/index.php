@@ -14,7 +14,7 @@
 <p id="auth-status" role="status"></p>
 </section>
 <section id="admin-workspace" hidden>
-<div class="admin-heading"><div><span class="eyebrow">PARTIDO DE MORÓN</span><h1>Gestión de incidentes</h1><p>Los incidentes activos y sus fotos se muestran en el mapa público.</p></div><button id="new-incident" type="button" class="primary-button">+ Nuevo incidente</button></div>
+<div class="admin-heading"><div><span class="eyebrow">PARTIDO DE MORÓN</span><h1>Gestión de incidentes</h1><p><?= getenv('MORON_PORTFOLIO_DEMO') === '1' ? 'Demo de portafolio: usá solamente datos e imágenes ficticios. Los cambios se reinician con el servidor.' : 'Los incidentes activos y sus fotos se muestran en el mapa público.' ?></p></div><button id="new-incident" type="button" class="primary-button">+ Nuevo incidente</button></div>
 <p id="admin-status" class="admin-status" role="status"></p>
 <div class="admin-grid">
 <aside class="records-panel"><div class="records-heading"><h2>Incidentes <span id="record-count">0</span></h2><button id="refresh-records" type="button" class="subtle-button">Actualizar</button></div><div id="incident-records"><p>Cargando incidentes…</p></div></aside>
