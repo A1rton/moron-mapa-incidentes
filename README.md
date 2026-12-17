@@ -1,6 +1,23 @@
 # Morón · Mapa territorial e incidentes
 
-Aplicación web desarrollada con **HTML, CSS, JavaScript, PHP y MySQL** para visualizar y administrar incidentes dentro del partido de Morón.
+Aplicación web de portafolio para visualizar y administrar incidentes dentro del partido de Morón. Combina cartografía interactiva, validación territorial, búsqueda de direcciones y un panel de administración con persistencia en MySQL/MariaDB.
+
+> Proyecto académico / demostrativo. No es un servicio oficial ni un canal de emergencias.
+
+## Evaluar el proyecto
+
+| Recurso | Acceso |
+| --- | --- |
+| Ejecutar localmente | [Instalación en XAMPP](#instalación) |
+| Arquitectura y decisiones | [Guía técnica](docs/ARQUITECTURA.md) |
+| Contrato HTTP | [API](docs/API.md) |
+| Pruebas reproducibles | [Pruebas y CI](docs/PRUEBAS.md) · [GitHub Actions](https://github.com/A1rton/moron-mapa-incidentes/actions) |
+| Demo pública | [Guía de publicación y contenedor de solo lectura](docs/DEMO-ONLINE.md) |
+| Código | [Frontend](js/) · [Backend](backend/) · [API](api/) · [Esquema SQL](sql/schema.sql) |
+
+### Stack
+
+HTML, CSS, JavaScript ES Modules, PHP 8.1+, PDO, MySQL/MariaDB, GeoJSON, MapLibre/Leaflet y Georef. El frontend consulta la API propia y utiliza proveedores de cartografía externos con sus atribuciones.
 
 ## Importante para probar el proyecto en XAMPP
 
@@ -48,6 +65,8 @@ Si se cambia el nombre de la carpeta, las rutas internas se adaptan automáticam
 - `photo_blobs`
 - `incidents`
 
+Durante el desarrollo habilitá PDO MySQL y cURL en PHP. El mapa y Georef requieren acceso a sus servicios externos. No importes datos personales ni copias de producción para evaluar este repositorio.
+
 ## Configuración MySQL
 
 Por defecto `backend/database.php` utiliza la configuración típica de XAMPP:
@@ -64,7 +83,7 @@ También admite las variables de entorno `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_US
 
 ## Primera activación del administrador
 
-Con la tabla `admins` vacía, se utiliza el token definido en `backend/config.php`.
+Con la tabla `admins` vacía, generá un token aleatorio privado (por ejemplo, `C:\xampp\php\php.exe -r "echo bin2hex(random_bytes(32)), PHP_EOL;"`). Copiá `backend/setup.local.example.php` a `backend/setup.local.php`, editá el valor de `return` con tu token y consultá [ADMIN-NOTA.txt](ADMIN-NOTA.txt). El archivo local queda fuera de Git y solo habilita la activación desde loopback. Eliminá el archivo después de crear la cuenta. Si ya existe un administrador, ingresá con su contraseña: no necesitás token. En producción definí `MORON_APP_ENV=production`, usá un `ADMIN_SETUP_TOKEN` aleatorio y privado durante la primera activación y retiralo después. No reutilices el antiguo token público ni las credenciales locales.
 
 Si la carpeta se llama `moron-mapa-incidentes`, el formato de la URL es:
 
@@ -146,7 +165,7 @@ api/admin/incidents.php
 - HTML5
 - CSS3
 - JavaScript ES Modules
-- PHP 8
+- PHP 8.1 o posterior
 - MySQL / MariaDB
 - PDO
 - Leaflet / MapLibre

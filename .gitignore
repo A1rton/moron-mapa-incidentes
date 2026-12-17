@@ -1,0 +1,8 @@
+.env
+.env.*
+!.env.demo.example
+*.local
+node_modules/
+__pycache__/
+*.log
+/backend/setup.local.php

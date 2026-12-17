@@ -1,8 +1,14 @@
-PANEL DE ADMINISTRADOR
+ACTIVACIÓN LOCAL DE MORÓN
 
-Link para crear/configurar la contraseña:
-http://localhost/moron-mapa-incidentes/admin/#setup=abd7a7668be847a73bae4ada6fdc020e6f5d3b4e0ee2457ba2c51f65f2024ee8
+Si ya tenés un administrador, ingresá con la contraseña existente.
 
-IMPORTANTE:
-Si la carpeta del proyecto tiene otro nombre, reemplazar
-"moron-mapa-incidentes" en la URL por el nombre real de la carpeta.
+Para activar una instalación nueva en XAMPP:
+1. Generá un token aleatorio: C:\xampp\php\php.exe -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
+2. Copiá backend/setup.local.example.php a backend/setup.local.php.
+3. Editá el valor de return para que contenga el token generado entre comillas.
+4. Abrí /admin/ en tu URL local y usá el enlace #setup= seguido de tu token privado.
+5. Después de activar la cuenta eliminá setup.local.php.
+
+Nunca subas el token ni setup.local.php a GitHub. El token anterior era público;
+no lo reutilices. Para producción usá MORON_APP_ENV=production y un
+ADMIN_SETUP_TOKEN temporal en el servidor durante la primera activación.

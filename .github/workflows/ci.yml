@@ -1,0 +1,94 @@
+name: Pruebas de Morón
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: ci_moron_temporal
+          MARIADB_ROOT_HOST: '%'
+          MARIADB_DATABASE: moron_incidentes
+          MARIADB_USER: moron_ci
+          MARIADB_PASSWORD: ci_moron_app
+        ports:
+          - 127.0.0.1:3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_NAME: moron_incidentes
+      DB_USER: moron_ci
+      DB_PASSWORD: ci_moron_app
+      MORON_APP_ENV: production
+      MORON_TEST_DISPOSABLE: 'yes'
+      MORON_TEST_URL: http://127.0.0.1:8080
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Instalar PHP y cliente MariaDB
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y php-cli php-mysql php-curl php-mbstring mariadb-client
+      - name: Sintaxis y dominio JavaScript
+        run: |
+          find js -name '*.js' -print0 | xargs -0 -n 1 node --experimental-default-type=module --check
+          node --test tests/domain.test.mjs
+      - name: Sintaxis y dominio PHP
+        run: |
+          find . -name '*.php' -print0 | xargs -0 -n 1 php -l
+          php tests/domain.php
+      - name: Verificar que no se admite el token local por cabecera Host en producción
+        run: |
+          php -r '$_SERVER["HTTP_HOST"]="localhost"; $_SERVER["REMOTE_ADDR"]="127.0.0.1"; require "backend/config.php"; if (ADMIN_SETUP_ENABLED) exit(1);'
+          MORON_APP_ENV=development php -r '$_SERVER["HTTP_HOST"]="localhost"; $_SERVER["REMOTE_ADDR"]="192.0.2.5"; require "backend/config.php"; if (ADMIN_SETUP_ENABLED) exit(1);'
+          MORON_APP_ENV=development php -r '$_SERVER["HTTP_HOST"]="localhost"; $_SERVER["REMOTE_ADDR"]="127.0.0.1"; require "backend/config.php"; if (ADMIN_SETUP_ENABLED) exit(1);'
+          php -r 'file_put_contents("backend/setup.local.php", "<?php return " . var_export(bin2hex(random_bytes(32)), true) . ";\n");'
+          trap 'rm -f backend/setup.local.php' EXIT
+          MORON_APP_ENV=development php -r '$_SERVER["HTTP_HOST"]="localhost"; $_SERVER["REMOTE_ADDR"]="127.0.0.1"; require "backend/config.php"; if (!ADMIN_SETUP_ENABLED) exit(1);'
+          MORON_APP_ENV=production php -r '$_SERVER["HTTP_HOST"]="localhost"; $_SERVER["REMOTE_ADDR"]="127.0.0.1"; require "backend/config.php"; if (ADMIN_SETUP_ENABLED) exit(1);'
+      - name: Inicializar DB y recorrer API
+        env:
+          MYSQL_PWD: ci_moron_temporal
+        run: |
+          mariadb -h 127.0.0.1 -u root < sql/schema.sql
+          export ADMIN_SETUP_TOKEN="$(python3 -c 'import secrets; print(secrets.token_urlsafe(48))')"
+          php -S 127.0.0.1:8080 -t . > /tmp/moron-ci.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in {1..30}; do
+            if curl -fsS http://127.0.0.1:8080/api/incidents.php > /dev/null; then break; fi
+            sleep 1
+          done
+          if ! python3 tests/api_smoke.py; then cat /tmp/moron-ci.log; exit 1; fi
+  demo-container:
+    runs-on: ubuntu-24.04
+    env:
+      MORON_DB_ROOT_PASSWORD: demo_ci_solo_temporal_root
+      MORON_DB_PASSWORD: demo_ci_solo_temporal_app
+    steps:
+      - uses: actions/checkout@v6
+      - name: Probar despliegue local de solo lectura
+        run: |
+          docker compose -f compose.demo.yml up -d --build
+          trap 'docker compose -f compose.demo.yml down -v' EXIT
+          for attempt in {1..60}; do
+            if curl -fsS http://127.0.0.1:8080/api/incidents.php > /tmp/moron-demo.json; then break; fi
+            sleep 2
+          done
+          python3 -c 'import json; assert json.load(open("/tmp/moron-demo.json")) == {"type":"FeatureCollection","features":[]}'
+          curl -fsS http://127.0.0.1:8080/ > /dev/null
+          for path in admin/ api/admin/session.php backend/config.php ADMIN-NOTA.txt sql/schema.sql; do
+            code="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:8080/$path")"
+            case "$code" in 403|404) ;; *) echo "Ruta no protegida: $path ($code)"; exit 1;; esac
+          done
