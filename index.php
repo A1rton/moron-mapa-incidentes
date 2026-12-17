@@ -15,7 +15,7 @@
   <header class="topbar">
     <a class="brand" href="./" aria-label="Morón, mapa territorial">
       <span class="brand-mark" aria-hidden="true">M<span>+</span></span>
-      <span class="brand-name">MORÓN<span>MAPA TERRITORIAL</span></span>
+      <span class="brand-name">MORÓN<span><?= getenv('MORON_PORTFOLIO_DEMO') === '1' ? 'DEMO · DATOS FICTICIOS' : 'MAPA TERRITORIAL' ?></span></span>
     </a>
     <div class="topbar-place"><span class="crosshair-icon" aria-hidden="true"></span> Partido de Morón <span class="separator"></span><span class="mono">34°39′ S &nbsp; 58°37′ O</span></div>
     <div class="connection" id="connection"><span></span><span id="connection-text">Cargando mapa</span></div>

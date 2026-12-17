@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: moron-mapa-portfolio
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile.interactive
+    dockerContext: .
+    healthCheckPath: /api/incidents.php
+    envVars:
+      - key: DEMO_ADMIN_PASSWORD
+        generateValue: true

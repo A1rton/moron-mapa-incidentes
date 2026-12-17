@@ -58,6 +58,20 @@ function read_json_body(): array
 
 function request_origin(): string
 {
+    // A deployment behind a TLS reverse proxy can set a trusted canonical origin.
+    // Never infer TLS or the expected origin from client-supplied forwarded headers.
+    $configured = getenv('MORON_PUBLIC_ORIGIN');
+    if (is_string($configured) && $configured !== '') {
+        $parts = parse_url($configured);
+        if (!is_array($parts) || ($parts['scheme'] ?? '') !== 'https' ||
+            empty($parts['host']) || isset($parts['user'], $parts['pass']) ||
+            isset($parts['user']) || isset($parts['pass']) || isset($parts['path']) ||
+            isset($parts['query']) || isset($parts['fragment']) ||
+            !filter_var($configured, FILTER_VALIDATE_URL)) {
+            throw new RuntimeException('MORON_PUBLIC_ORIGIN debe ser un origen HTTPS sin ruta.');
+        }
+        return $configured;
+    }
     $https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
     $scheme = $https ? 'https' : 'http';
     $host = $_SERVER['HTTP_HOST'] ?? '';
@@ -209,7 +223,7 @@ function create_admin_session(): array
     ");
     $stmt->execute([$tokenHash, $csrf, $expires]);
 
-    $secure = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+    $secure = str_starts_with(request_origin(), 'https://');
 
     setcookie('moron_admin', $rawToken, [
         'expires' => time() + (8 * 60 * 60),
@@ -280,7 +294,7 @@ function delete_admin_session(): void
         $stmt->execute([$tokenHash]);
     }
 
-    $secure = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+    $secure = str_starts_with(request_origin(), 'https://');
 
     setcookie('moron_admin', '', [
         'expires' => time() - 3600,
